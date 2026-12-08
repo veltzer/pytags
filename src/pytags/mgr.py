@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from mysql.connector.abstracts import MySQLConnectionAbstract
     from mysql.connector.pooling import PooledMySQLConnection
 
-Q_INSERT = "INSERT INTO TbFile (f_name, f_mtime, f_parent) VALUES(\"%s\", FROM_UNIXTIME(%s), %s)"
+Q_INSERT = 'INSERT INTO TbFile (f_name, f_mtime, f_parent) VALUES("%s", FROM_UNIXTIME(%s), %s)'
 
 
 class Mgr:
@@ -40,7 +40,7 @@ class Mgr:
             print(string)
 
     def execute(self, connection: MySQLConnectionAbstract | PooledMySQLConnection, stmt: str, *, commit: bool):
-        """ Run the given query, commit changes """
+        """Run the given query, commit changes"""
         if pytags.config.ns_op["p_sql_debug"]:
             print(f"doing {stmt}")
         cr = Mgr.get_cursor(connection)
@@ -53,12 +53,20 @@ class Mgr:
     def error(self, msg: str):
         raise ValueError(msg)
 
-    def find_id_in_folder(self, conn: MySQLConnectionAbstract | PooledMySQLConnection, folder_id: int | None, name: str, curname: str, *, raise_error: bool):
-        """ find the id of a file named name in folder with db id id """
+    def find_id_in_folder(
+        self,
+        conn: MySQLConnectionAbstract | PooledMySQLConnection,
+        folder_id: int | None,
+        name: str,
+        curname: str,
+        *,
+        raise_error: bool,
+    ):
+        """find the id of a file named name in folder with db id id"""
         if folder_id is None:
             query = "SELECT f_id from TbFile WHERE f_parent IS NULL"
         else:
-            query = f"SELECT f_id from TbFile WHERE f_name=\"{name}\" AND f_parent={folder_id}"
+            query = f'SELECT f_id from TbFile WHERE f_name="{name}" AND f_parent={folder_id}'
         row = self.get_row(conn, query)
         if row is None:
             if raise_error:
@@ -67,8 +75,10 @@ class Mgr:
             return None
         return row["f_id"]
 
-    def create_folder(self, conn: MySQLConnectionAbstract | PooledMySQLConnection, folder_id: int | None, name: str, curname: str):
-        """ create a folder """
+    def create_folder(
+        self, conn: MySQLConnectionAbstract | PooledMySQLConnection, folder_id: int | None, name: str, curname: str
+    ):
+        """create a folder"""
         if folder_id is None:
             query = Q_INSERT % (name, os.path.getmtime(curname), "NULL")
         else:
@@ -137,7 +147,9 @@ class Mgr:
         conn = self.connect()
         with contextlib.closing(conn):
             print("creating the tables...")
-            self.execute(conn, """
+            self.execute(
+                conn,
+                """
                 CREATE TABLE TbTag (
                     f_id INT NOT NULL AUTO_INCREMENT,
                     f_name VARCHAR(40) NOT NULL,
@@ -145,8 +157,12 @@ class Mgr:
                     PRIMARY KEY(f_id),
                     UNIQUE KEY f_name (f_name)
                 ) ENGINE=InnoDB
-            """, commit=False)
-            self.execute(conn, """
+            """,
+                commit=False,
+            )
+            self.execute(
+                conn,
+                """
                 CREATE TABLE TbTagRelations (
                     f_parent_tag INT NOT NULL,
                     f_child_tag INT NOT NULL,
@@ -155,8 +171,12 @@ class Mgr:
                     CONSTRAINT FOREIGN KEY(f_parent_tag) REFERENCES TbTag(f_id),
                     CONSTRAINT FOREIGN KEY(f_child_tag) REFERENCES TbTag(f_id)
                 ) ENGINE=InnoDB
-            """, commit=False)
-            self.execute(conn, """
+            """,
+                commit=False,
+            )
+            self.execute(
+                conn,
+                """
                 CREATE TABLE TbFile (
                     f_id INT NOT NULL AUTO_INCREMENT,
                     f_name VARCHAR(256) NOT NULL,
@@ -167,8 +187,12 @@ class Mgr:
                     KEY f_parent (f_parent),
                     CONSTRAINT FOREIGN KEY(f_parent) REFERENCES TbFile(f_id)
                 ) ENGINE=InnoDB
-            """, commit=False)
-            self.execute(conn, """
+            """,
+                commit=False,
+            )
+            self.execute(
+                conn,
+                """
                 CREATE TABLE TbFileTag (
                     f_file INT NOT NULL,
                     f_tag INT NOT NULL,
@@ -177,7 +201,9 @@ class Mgr:
                 CONSTRAINT FOREIGN KEY(f_file) REFERENCES TbFile(f_id),
                 CONSTRAINT FOREIGN KEY(f_tag) REFERENCES TbTag(f_id)
                 ) ENGINE=InnoDB
-            """, commit=False)
+            """,
+                commit=False,
+            )
             conn.commit()
             # self.execute(conn, """
             #    INSERT INTO TbFile (f_name,f_mtime,f_parent) VALUES("%s",FROM_UNIXTIME(%s),%s)
@@ -248,7 +274,7 @@ class Mgr:
         with contextlib.closing(conn):
             tagname = "tagname"
             tagdescription = "tagdescription"
-            query = f"INSERT INTO TbTag (f_name,f_description) VALUES(\"{tagname}\",\"{tagdescription}\")"
+            query = f'INSERT INTO TbTag (f_name,f_description) VALUES("{tagname}","{tagdescription}")'
             self.execute(conn, query, commit=True)
 
     def clean(self) -> None:

@@ -2,7 +2,6 @@
 config.py
 """
 
-
 import os
 
 home_config = "~/.pytags.cfg.py"

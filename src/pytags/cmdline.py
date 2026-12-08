@@ -107,18 +107,23 @@ def parse(mgr: Mgr) -> None:
     if debug:
         print(options)
         sys.exit(1)
-    if sum([
-        options.showconfig,
-        options.testconnect,
-        options.createdb,
-        options.scan,
-        options.search,
-        options.taglist,
-        options.raiseexception,
-        options.insertdir,
-        options.inserttag,
-        options.clean,
-    ]) != 1:
+    if (
+        sum(
+            [
+                options.showconfig,
+                options.testconnect,
+                options.createdb,
+                options.scan,
+                options.search,
+                options.taglist,
+                options.raiseexception,
+                options.insertdir,
+                options.inserttag,
+                options.clean,
+            ]
+        )
+        != 1
+    ):
         all_opts = ",".join(opts)
         parser.error(f"must specify one of {all_opts}")
     # pass flags
